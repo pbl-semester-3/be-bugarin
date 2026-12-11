@@ -7,6 +7,7 @@ import { env } from "../../config/env";
 import * as argon2 from "argon2";
 import { calculateTargetKalori } from "../../utils/kalori";
 import { getStartOfWeekUtc } from "../../utils/week";
+import { assignCycleNumbers } from "../../utils/cycle";
 import { generateWeeklyPlan } from "../ai/weekly-plan";
 import { estimateFoodCalories } from "../ai/food-estimation";
 import { estimateActivityCalories } from "../ai/activity-estimation";
@@ -368,10 +369,12 @@ export const klienService = {
 
     if (!profile) throw new AppError(404, "Profil tidak ditemukan");
 
-    return db.query.progressCycles.findMany({
+    const rows = await db.query.progressCycles.findMany({
       where: eq(progressCycles.klienId, profile.id),
-      orderBy: [desc(progressCycles.tanggalMulai)],
+      orderBy: [desc(progressCycles.tanggalMulai), desc(progressCycles.id)],
     });
+
+    return assignCycleNumbers(rows);
   },
 
   async startNewProgressCycle(userId: number, data: NewCycleInput) {
